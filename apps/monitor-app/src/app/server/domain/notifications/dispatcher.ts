@@ -1,6 +1,7 @@
 import { NotificationConfig, NotificationPayload } from "@/app/server/domain/notifications/types";
 import { logger } from "@/app/server/lib/logger";
 import { env } from "@/env";
+import type { AnyBlock } from "@slack/types";
 
 export class NotificationDispatcher {
   constructor(private config: NotificationConfig) {}
@@ -27,8 +28,7 @@ export class NotificationDispatcher {
   }
   private async sendToSlack(url: string, payload: NotificationPayload): Promise<void> {
     try {
-      // Modern Slack "Block Kit" format
-      const blocks = [
+      const blocks: AnyBlock[] = [
         {
           type: "section",
           text: { type: "mrkdwn", text: `*${payload.title}*\n${payload.text}` }

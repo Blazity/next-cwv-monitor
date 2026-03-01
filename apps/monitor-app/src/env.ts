@@ -1,8 +1,6 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import z from "zod";
 
-// Ensure a sane default log level even if tests or scripts haven't
-// populated LOG_LEVEL yet (avoids pino throwing on undefined levels).
 process.env.LOG_LEVEL = process.env.LOG_LEVEL ?? "info";
 
 const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;

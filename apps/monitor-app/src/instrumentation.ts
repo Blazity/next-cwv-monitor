@@ -1,7 +1,10 @@
-import { syncDatabaseRoles } from "@/app/server/lib/clickhouse/bootstrap";
-import { provisionInitialUser } from "@/lib/provision-initial-user";
-
 export async function register() {
-  await provisionInitialUser();
-  await syncDatabaseRoles();
+  // eslint-disable-next-line no-restricted-properties
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { syncDatabaseRoles } = await import("@/app/server/lib/clickhouse/bootstrap");
+    const { provisionInitialUser } = await import("@/lib/provision-initial-user");
+
+    await provisionInitialUser();
+    await syncDatabaseRoles();
+  }
 }

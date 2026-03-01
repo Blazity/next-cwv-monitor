@@ -16,7 +16,7 @@ let cachedAiClient: ClickHouseClient | null = null;
 /**
  * Proactively syncs ClickHouse config from Vitest Global Setup.
  * This is crucial for parallel workers to find the dynamic container port
- * without triggering fragile env loading
+ * without triggering fragile env
  */
 function getTestConnectionInfo() {
   const isTest = env.NODE_ENV === "test";
