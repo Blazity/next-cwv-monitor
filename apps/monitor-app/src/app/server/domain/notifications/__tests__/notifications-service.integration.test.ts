@@ -32,6 +32,7 @@ describe('notifyNewAnomalies', () => {
     vi.mocked(dispatcher.send).mockResolvedValue({
       slack: { success: true }
     });
+    vi.mocked(processedAnomaliesRepo.tryClaimAnomaly).mockResolvedValue(true);
   });
 
   it('should skip check if no webhooks are configured', async () => {

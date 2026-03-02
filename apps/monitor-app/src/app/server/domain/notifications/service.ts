@@ -1,5 +1,5 @@
 import { getProjectById } from "@/app/server/lib/clickhouse/repositories/projects-repository";
-import { insertProcessedAnomaly } from "@/app/server/lib/clickhouse/repositories/processed-anomalies-repository";
+import { insertProcessedAnomaly, tryClaimAnomaly } from "@/app/server/lib/clickhouse/repositories/processed-anomalies-repository";
 import { logger } from "@/app/server/lib/logger";
 import type { NotificationPayload } from "@/app/server/domain/notifications/types";
 import { dispatcher } from "@/app/server/domain/notifications/dispatcher";
@@ -52,6 +52,17 @@ export class NotificationsService {
     const { anomaly_id, project_id, metric_name, route, device_type, z_score } = anomaly;
     
     try {
+      const success = await tryClaimAnomaly({
+        anomaly_id,
+        project_id,
+        metric_name: anomaly.metric_name,
+        route: anomaly.route,
+        device_type: anomaly.device_type,
+        last_z_score: z_score
+      });
+  
+      if (!success) return;
+
       const project = await getProjectById(project_id);
       if (!project) {
         logger.warn({ project_id, anomaly_id }, "Project not found. Cannot notify.");

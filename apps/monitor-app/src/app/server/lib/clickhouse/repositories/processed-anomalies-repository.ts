@@ -31,3 +31,22 @@ export async function insertProcessedAnomaly(anomaly: InsertableProcessedAnomaly
     throw error;
   }
 }
+
+export async function tryClaimAnomaly(anomaly: InsertableProcessedAnomalyRow): Promise<boolean> {
+  try {
+    const existing = await aiSql<{ count: number }>`
+      SELECT count() as count 
+      FROM processed_anomalies FINAL 
+      WHERE anomaly_id = ${anomaly.anomaly_id} 
+      AND project_id = ${anomaly.project_id}
+    `.then(res => res[0]?.count ?? 0);
+
+    if (existing > 0) return false;
+    
+    await insertProcessedAnomaly({ ...anomaly, status: 'new' });
+    return true;
+  } catch (error) {
+    logger.error({ err: error, id: anomaly.anomaly_id }, "Claim error");
+    return false;
+  }
+}

@@ -84,7 +84,8 @@ CREATE TABLE IF NOT EXISTS processed_anomalies
     updated_at DateTime64(3) DEFAULT now64(3)
 )
 ENGINE = ReplacingMergeTree(updated_at)
-ORDER BY (project_id, anomaly_id);
+ORDER BY (project_id, anomaly_id)
+TTL updated_at + INTERVAL 30 DAY;
 
 CREATE SETTINGS PROFILE IF NOT EXISTS ai_analyst_profile SETTINGS
     max_execution_time = 15,
