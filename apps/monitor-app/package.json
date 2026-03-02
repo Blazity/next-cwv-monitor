@@ -13,7 +13,7 @@
     "clickhouse:migrate:dev": "dotenvx run -- node ./scripts/run-clickhouse-migrate.mjs",
     "seed:demo": "node ./scripts/seed-demo-data.mjs",
     "seed:cwv-events": "node ./scripts/seed-demo-data.mjs --custom-events-only",
-    "test:integration": "vitest --config vitest.integration.config.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:perf": "vitest run ./src/test/performance-guardrails.test.ts --config vitest.performance.config.ts"
   },
   "dependencies": {
@@ -28,6 +28,7 @@
     "@radix-ui/react-slot": "^1.2.4",
     "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-tooltip": "^1.2.8",
+    "@slack/types": "^2.20.0",
     "@t3-oss/env-nextjs": "^0.13.8",
     "@tanstack/react-table": "^8.21.3",
     "arktype": "^2.1.28",
@@ -71,6 +72,7 @@
     "@types/zxcvbn": "^4.4.5",
     "@vitest/browser-playwright": "^4.0.15",
     "@vitest/coverage-v8": "^4.0.15",
+    "adaptivecards": "^3.0.5",
     "cwv-monitor-contracts": "workspace:*",
     "dotenv": "^17.2.3",
     "eslint": "^9",
