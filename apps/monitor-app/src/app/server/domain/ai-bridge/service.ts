@@ -6,7 +6,10 @@ import { aiSql, getDirectAiClient } from "@/app/server/lib/clickhouse/client";
 import { getAnomalyById } from "@/app/server/lib/clickhouse/repositories/anomalies-repository";
 import { getProjectById } from "@/app/server/lib/clickhouse/repositories/projects-repository";
 import { logger } from "@/app/server/lib/logger";
+import { fileURLToPath } from "node:url";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 export class AiBridgeService {
   async getSummary(_anomaly: AnomalyRow): Promise<string> {
     return "Statistical anomaly detected. Click 'Investigate' to start AI diagnosis.";
@@ -45,7 +48,7 @@ export class AiBridgeService {
 
   async getSchemaCatalog(): Promise<string> {
     try {
-      const catalogPath = path.join(process.cwd(), "clickhouse", "catalog.yml");
+      const catalogPath = path.resolve(__dirname, "..", "..", "..", "..", "..", "clickhouse", "catalog.yml");
       return await fs.readFile(catalogPath, "utf8");
     } catch (error) {
       logger.error({ err: error }, "Failed to read schema catalog");
@@ -65,16 +68,18 @@ export class AiBridgeService {
         avg(metric_value) as avg_value,
         count() as sample_count
       FROM cwv_events
-      WHERE project_id = {projectId:String}
+      WHERE project_id = {projectId:UUID}
         AND metric_name = {metricName:String}
         AND route = {route:String}
+        AND device_type = {deviceType:String}
         AND recorded_at >= now() - INTERVAL 24 HOUR
       GROUP BY hour
       ORDER BY hour ASC
     `, { 
       projectId: anomaly.project_id, 
       metricName: anomaly.metric_name, 
-      route: anomaly.route 
+      deviceType: anomaly.device_type,
+      route: anomaly.route,
     });
 
     return {

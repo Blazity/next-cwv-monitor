@@ -28,6 +28,10 @@ describe('notifyNewAnomalies', () => {
     vi.clearAllMocks();
     (env as unknown as Record<string, string | undefined>).SLACK_WEBHOOK_URL = 'http://slack.com';
     (env as unknown as Record<string, string | undefined>).TEAMS_WEBHOOK_URL = undefined;
+
+    vi.mocked(dispatcher.send).mockResolvedValue({
+      slack: { success: true }
+    });
   });
 
   it('should skip check if no webhooks are configured', async () => {

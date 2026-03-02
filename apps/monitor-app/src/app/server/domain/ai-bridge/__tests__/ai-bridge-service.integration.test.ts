@@ -61,19 +61,24 @@ describe("AI Bridge Integration", () => {
   });
 
   it("should provide full anomaly context for LLM", async () => {
-    const anomalies = await aiBridge.executeSql<{ anomaly_id: string }>`
-      SELECT anomaly_id FROM v_cwv_anomalies WHERE project_id = ${PROJECT_ID} LIMIT 1
+    const anomalies = await aiBridge.executeSql<{ 
+      anomaly_id: string, 
+      device_type: string 
+    }>`
+      SELECT anomaly_id, device_type FROM v_cwv_anomalies 
+      WHERE project_id = ${PROJECT_ID} LIMIT 1
     `;
     
     expect(anomalies.length).toBeGreaterThan(0);
-    const anomalyId = anomalies[0].anomaly_id;
+    const targetAnomaly = anomalies[0];
 
-    const context = await aiBridge.getAnomalyContext(anomalyId);
+    const context = await aiBridge.getAnomalyContext(targetAnomaly.anomaly_id);
     
     expect(context).not.toBeNull();
     if (!context) throw new Error("Context should not be null");
     
-    expect(context.anomaly.anomaly_id).toBe(anomalyId);
+    expect(context.anomaly.anomaly_id).toBe(targetAnomaly.anomaly_id);
+    expect(context.anomaly.device_type).toBe(targetAnomaly.device_type);
     expect(context.project?.id).toBe(PROJECT_ID);
     expect(context.recentTrend).toBeInstanceOf(Array);
     expect(context.schemaReference).toContain("cwv_events");

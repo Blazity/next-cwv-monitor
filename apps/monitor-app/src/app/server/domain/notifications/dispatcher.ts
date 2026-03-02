@@ -2,6 +2,7 @@ import { NotificationConfig, NotificationPayload } from "@/app/server/domain/not
 import { logger } from "@/app/server/lib/logger";
 import { env } from "@/env";
 import type { AnyBlock } from "@slack/types";
+import type { IAdaptiveCard } from "adaptivecards";
 
 export type DeliveryResult = {
   slack?: { success: boolean; error?: string };
@@ -77,6 +78,7 @@ export class NotificationDispatcher {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ blocks }),
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!response.ok) {
@@ -89,18 +91,19 @@ export class NotificationDispatcher {
   }
 
   private async sendToTeams(url: string, payload: NotificationPayload): Promise<void> {
-    const adaptiveCard = {
+    const adaptiveCard: IAdaptiveCard = {
       type: "AdaptiveCard",
       version: "1.5",
       body: [
-        { type: "textBlock", text: payload.title, weight: "bolder", size: "medium" },
-        { type: "textBlock", text: payload.text, wrap: true },
+        { type: "TextBlock", text: payload.title, weight: "bolder", size: "medium" },
+        { type: "TextBlock", text: payload.text, wrap: true },
         {
-          type: "factSet",
+          type: "FactSet",
           facts: payload.fields?.map(f => ({ title: f.title, value: f.value })) || []
         }
       ],
-      actions: payload.actions?.map(action => ({
+      actions: payload.actions?.map((action, index) => ({
+        id: `action-${index}`,
         type: "Action.OpenUrl",
         title: action.text,
         url: action.url
@@ -117,6 +120,7 @@ export class NotificationDispatcher {
           content: adaptiveCard
         }]
       }),
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!response.ok) {

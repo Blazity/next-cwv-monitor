@@ -93,19 +93,31 @@ export class NotificationsService {
         }
       };
 
-      await dispatcher.send(notification);
-      logger.info({ anomaly_id }, "Notification sent.");
+      const deliveryResult = await dispatcher.send(notification);
+      
+      const successChannels = Object.entries(deliveryResult)
+        .filter(([_, res]) => res.success)
+        .map(([name]) => name);
 
-      await insertProcessedAnomaly({
-        anomaly_id,
-        project_id,
-        metric_name,
-        route,
-        device_type,
-        last_z_score: z_score,
-        status: 'notified',
-      });
-      logger.debug({ anomaly_id }, "Anomaly marked as notified.");
+      const isAnySuccess = successChannels.length > 0;
+      if (isAnySuccess) {
+        logger.info({ anomaly_id, successChannels }, "Notification sent successfully.");
+        
+        await insertProcessedAnomaly({
+          anomaly_id,
+          project_id,
+          metric_name,
+          route,
+          device_type,
+          last_z_score: z_score,
+          status: 'notified', 
+        });
+      } else {
+        logger.error(
+          { anomaly_id, deliveryResult }, 
+          "All notification channels failed."
+        );
+      }
 
     } catch (error) {
       logger.error({ err: error, anomaly_id }, "Failed to process and notify for anomaly.");
