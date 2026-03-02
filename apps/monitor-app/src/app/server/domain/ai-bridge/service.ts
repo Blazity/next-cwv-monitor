@@ -38,7 +38,7 @@ export class AiBridgeService {
       
       return await resultSet.json<T>();
     } catch (error) {
-      logger.error({ err: error, query: String(query) }, "AI Agent SQL execution failed");
+      logger.error({ err: error }, "AI Agent SQL execution failed");
       throw error;
     }
   }

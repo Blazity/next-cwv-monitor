@@ -3,12 +3,14 @@
 
 tables:
   projects:
-    description: "Stores project metadata, including domain (slug) and display settings."
+    description: "Stores project metadata, including domain and display settings."
     columns:
       id: "UUID - Unique identifier for the project"
-      domain: "String - The domain name or slug for the project"
+      domain: "String - The domain name for the project"
       name: "String - Human-readable name"
       events_display_settings: "JSON - UI settings for metric thresholds and custom event labels"
+      created_at: "DateTime - Timestamp of creation"
+      updated_at: "DateTime - Timestamp of last update"
 
   cwv_events:
     description: "Raw Core Web Vitals events. Use this for granular analysis and raw distributions."
@@ -16,59 +18,78 @@ tables:
       project_id: "UUID - Link to projects.id"
       session_id: "String - Unique session identifier"
       route: "String - The URL path of the page"
-      device_type: "LowCardinality(String) - desktop, mobile, or tablet"
-      metric_name: "LowCardinality(String) - LCP, FID, CLS, INP, TTFB, FCP"
-      metric_value: "Float64 - Raw value of the metric (e.g., milliseconds for LCP)"
+      path: "String - The full path string"
+      device_type: "LowCardinality(String) - desktop or mobile"
+      metric_name: "LowCardinality(String) - LCP, INP, CLS, FCP, TTFB"
+      metric_value: "Float64 - Raw value of the metric"
       rating: "LowCardinality(String) - good, needs-improvement, poor"
       recorded_at: "DateTime64 - When the event occurred in the browser"
+      ingested_at: "DateTime64 - When the event reached the server"
 
   custom_events:
     description: "Raw custom user events tracked via the SDK."
     columns:
       project_id: "UUID - Link to projects.id"
+      session_id: "String - Unique session identifier"
       event_name: "LowCardinality(String) - The custom event identifier"
       route: "String - The URL path where the event occurred"
+      path: "String - The full path string"
+      device_type: "LowCardinality(String)"
       recorded_at: "DateTime64 - When the event occurred"
+      ingested_at: "DateTime64 - When the event reached the server"
 
   cwv_daily_aggregates:
-    description: "Pre-aggregated daily quantiles (p50, p75, p90, p95, p99) for Core Web Vitals."
+    description: "Pre-aggregated daily quantiles for Core Web Vitals."
     usage: "Best for long-term trend analysis and dashboarding."
     columns:
       project_id: "UUID"
       route: "String"
+      device_type: "LowCardinality(String)"
       metric_name: "LowCardinality(String)"
       event_date: "Date"
-      quantiles: "AggregateFunction - Use quantilesMerge(0.75)(quantiles) to get the p75"
-      sample_size: "AggregateFunction - Use countMerge(sample_size) for volume"
+      quantiles: "AggregateFunction - Contains p50, p75, p90, p95, p99"
+      sample_size: "AggregateFunction - Row count"
 
   cwv_stats_hourly:
     description: "Hourly aggregations of log-transformed metric values. Used for anomaly detection."
     columns:
       project_id: "UUID"
-      hour: "DateTime"
+      hour: "DateTime - Start of the hour"
       route: "String"
+      device_type: "LowCardinality(String)"
       metric_name: "LowCardinality(String)"
       avg_state: "AggregateFunction(avg, Float64) - Log-transformed mean"
       var_state: "AggregateFunction(varSampStable, Float64) - Log-transformed variance"
+      count_state: "AggregateFunction(count, UInt64) - Sample size state"
+
+  processed_anomalies:
+    description: "Audit log and state tracking for detected anomalies."
+    columns:
+      anomaly_id: "String - MD5 hash from v_cwv_anomalies"
+      project_id: "UUID"
+      metric_name: "LowCardinality(String)"
+      route: "String"
+      device_type: "LowCardinality(String)"
+      last_z_score: "Float64"
+      status: "Enum8 - new, notified, acknowledged, resolved"
+      notified_at: "DateTime - When the first notification was sent"
+      updated_at: "DateTime64 - Last status change"
 
 views:
   v_cwv_anomalies:
-    description: "Dynamic view showing currently detected anomalies (Z-Score > 3)."
+    description: "Dynamic view detecting statistical anomalies (Z-Score) by comparing current hour to 7-day baseline."
     columns:
-      anomaly_id: "String - Unique hash for the anomaly instance"
+      anomaly_id: "String - Unique hash based on project, route, metric, device, and hour"
       project_id: "UUID"
-      metric_name: "String"
       route: "String"
-      z_score: "Float64 - Statistical significance (higher = more anomalous)"
-      current_avg_raw: "Float64 - Mean value in the current hour"
-      baseline_avg_raw: "Float64 - Historical mean value (last 7 days)"
-
-  processed_anomalies:
-    description: "Audit log of anomalies that have been detected and their current resolution status."
-    columns:
-      anomaly_id: "String"
-      status: "Enum8 - new, notified, acknowledged, resolved"
-      notified_at: "DateTime"
+      metric_name: "String"
+      device_type: "String"
+      detection_time: "DateTime"
+      current_avg_raw: "Float64 - Real-world mean for current hour"
+      baseline_avg_raw: "Float64 - Real-world mean for 7-day baseline"
+      sample_size: "UInt64 - Current hour sample count"
+      baseline_n: "UInt64 - Baseline sample count"
+      z_score: "Float64 - Deviation score"
 
 common_queries:
   p75_calculation: |

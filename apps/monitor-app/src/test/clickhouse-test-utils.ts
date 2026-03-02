@@ -141,17 +141,30 @@ export async function optimizeAggregates(sqlClient: ClickHouseSQL): Promise<void
 }
 
 export async function optimizeAnomalies(sqlClient: ClickHouseSQL): Promise<void> {
+  const table = "cwv_stats_hourly";
   const deadlineMs = Date.now() + 10_000;
+  let lastCount = 0;
+
   while (Date.now() < deadlineMs) {
     const rows = await sqlClient<{ cnt: string }>`
-      SELECT toString(count()) AS cnt FROM cwv_stats_hourly
+      SELECT toString(count()) AS cnt FROM ${sqlClient.raw(table)}
     `;
+    
     const raw = rows[0]?.cnt;
-    const count = typeof raw === "number" ? raw : Number(raw);
-    if (count > 0) break;
+    lastCount = typeof raw === "number" ? raw : Number(raw || 0);
+    
+    if (lastCount > 0) break;
     await wait(50);
   }
-  await sqlClient`OPTIMIZE TABLE cwv_stats_hourly FINAL`.command();
+
+  if (lastCount === 0) {
+    throw new Error(
+      `[optimizeAnomalies] Deadline expired: Table '${table}' is still empty (0 rows). ` +
+      `Optimization aborted to prevent silent test failure.`
+    );
+  }
+
+  await sqlClient`OPTIMIZE TABLE ${sqlClient.raw(table)} FINAL`.command();
 }
 
 export function overrideClickHousePortForTest(port: number): void {

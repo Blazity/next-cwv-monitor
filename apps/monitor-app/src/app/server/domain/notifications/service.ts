@@ -8,6 +8,9 @@ import { aiBridge } from "@/app/server/domain/ai-bridge/service";
 import type { AnomalyRow } from "@/app/server/lib/clickhouse/schema";
 import { env } from "@/env";
 
+const NOTIFICATION_CONCURRENCY_LIMIT = 5;
+const NOTIFICATION_BATCH_DELAY_MS = 2000;
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 export class NotificationsService {
   async notifyNewAnomalies(): Promise<void> {
     if (!env.SLACK_WEBHOOK_URL && !env.TEAMS_WEBHOOK_URL) {
@@ -20,10 +23,29 @@ export class NotificationsService {
       return;
     }
 
-    logger.info({ count: anomalies.length }, "New anomalies found. Notifying.");
+    logger.info(
+      { count: anomalies.length, limit: NOTIFICATION_CONCURRENCY_LIMIT }, 
+      "New anomalies found. Notifying in batches."
+    );
     
-    const promises = anomalies.map(anomaly => this.processAndNotify(anomaly));
-    await Promise.allSettled(promises);
+    for (let i = 0; i < anomalies.length; i += NOTIFICATION_CONCURRENCY_LIMIT) {
+      const batch = anomalies.slice(i, i + NOTIFICATION_CONCURRENCY_LIMIT);
+      
+      logger.debug({ 
+        batchSize: batch.length, 
+        progress: `${i + batch.length}/${anomalies.length}` 
+      }, "Processing notification batch");
+
+      const promises = batch.map(anomaly => this.processAndNotify(anomaly));
+      await Promise.allSettled(promises);
+
+      if (i + NOTIFICATION_CONCURRENCY_LIMIT < anomalies.length) {
+        logger.debug(`Waiting ${NOTIFICATION_BATCH_DELAY_MS}ms before next batch...`);
+        await sleep(NOTIFICATION_BATCH_DELAY_MS);
+      }
+    }
+
+    logger.info("Finished processing all anomaly notifications.");
   }
 
   private async processAndNotify(anomaly: AnomalyRow): Promise<void> {
@@ -83,7 +105,7 @@ export class NotificationsService {
         last_z_score: z_score,
         status: 'notified',
       });
-      logger.info({ anomaly_id }, "Anomaly marked as notified.");
+      logger.debug({ anomaly_id }, "Anomaly marked as notified.");
 
     } catch (error) {
       logger.error({ err: error, anomaly_id }, "Failed to process and notify for anomaly.");

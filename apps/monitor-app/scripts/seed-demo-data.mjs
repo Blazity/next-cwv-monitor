@@ -588,7 +588,8 @@ export async function seedAnomalyTestPattern(client, projectId) {
   const now = new Date();
 
   const minutesPastHour = now.getMinutes();
-  const currentHourMark = new Date(now.setMinutes(0, 0, 0));
+  const currentHourMark = new Date(now);
+  currentHourMark.setMinutes(0, 0, 0);
   
   const events = [];
   const route = "/checkout";
@@ -620,7 +621,7 @@ export async function seedAnomalyTestPattern(client, projectId) {
   for (let i = 0; i < 30; i++) {
     const sessionId = randomUUID();
     const offset = 5000 + (i * intervalMs);
-    const recordedAtDate = new Date(now.getTime() - offset);
+    const recordedAtDate = new Date(Date.now() - offset);
     
     if (recordedAtDate < currentHourMark) {
         recordedAtDate.setTime(currentHourMark.getTime() + (i * 1000));

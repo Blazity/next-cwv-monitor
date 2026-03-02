@@ -5,6 +5,10 @@ export async function register() {
     const { provisionInitialUser } = await import("@/lib/provision-initial-user");
 
     await provisionInitialUser();
-    await syncDatabaseRoles();
+    try {
+      await syncDatabaseRoles();
+    } catch (error) {
+      console.error("Failed to sync ClickHouse roles:", error);
+    }
   }
 }

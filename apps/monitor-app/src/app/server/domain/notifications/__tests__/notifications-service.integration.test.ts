@@ -15,6 +15,7 @@ vi.mock('@/env', () => ({
     AUTH_BASE_URL: 'http://localhost:3000',
     AI_ANALYST_CLICKHOUSE_USER: 'ai_analyst_user',
     AI_ANALYST_CLICKHOUSE_PASSWORD: 'secret',
+    LOG_LEVEL: 'info',
   },
 }));
 vi.mock('@/app/server/lib/clickhouse/repositories/anomalies-repository');
