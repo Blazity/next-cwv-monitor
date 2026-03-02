@@ -1,10 +1,11 @@
 import { env } from "@/env";
 import { stepCountIs, ToolLoopAgent } from "ai";
-import { executeClickHouse } from "@/app/server/lib/agent/tools/execute-clickhouse";
+import { executeSql } from "@/app/server/lib/agent/tools/execute-sql";
 import { buildSystemPrompt } from "@/app/server/lib/agent/utils/system-prompt";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
+import { loadSchemaCatalog } from "@/app/server/lib/agent/utils/schema-catolog";
 
 const getModel = () => {
   const provider = env.AI_PROVIDER;
@@ -34,12 +35,13 @@ const getModel = () => {
   }
 };
 
-export function createAgent(projectId: string) {
+export async function createAgent(projectId: string) {
+  const catalog = await loadSchemaCatalog();
   return new ToolLoopAgent({
     model: getModel(),
-    instructions: buildSystemPrompt(projectId),
+    instructions: buildSystemPrompt(projectId, catalog),
     tools: {
-      executeClickHouse,
+      executeClickHouse: executeSql,
     },
     stopWhen: [stepCountIs(15)],
   });

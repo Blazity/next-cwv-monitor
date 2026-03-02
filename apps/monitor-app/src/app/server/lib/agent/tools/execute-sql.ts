@@ -1,7 +1,7 @@
 import { tool } from "ai";
 import z from "zod";
 import { logger } from "@/app/server/lib/logger";
-import { agentSql } from "@/app/server/lib/agent/utils/agent-clickhouse-client";
+import { aiSql } from "@/app/server/lib/clickhouse/client";
 
 const PREVIEW_ROWS = 10;
 const FULL_DATA_THRESHOLD = 50;
@@ -15,7 +15,7 @@ const rowsToCsv = (rows: Record<string, unknown>[]) => {
   return `${header}\n${body}`;
 };
 
-export const executeClickHouse = tool({
+export const executeSql = tool({
   description:
     "Execute a read-only SQL query against the ClickHouse database. " +
     "Returns rows as CSV, total row count, and execution time. " +
@@ -29,7 +29,7 @@ export const executeClickHouse = tool({
 
     try {
       const startTime = Date.now();
-      const rows = await agentSql`${agentSql.raw(sql)}`;
+      const rows = await aiSql`${aiSql.raw(sql)}`;
       const executionTime = Date.now() - startTime;
       const totalRows = rows.length;
 
