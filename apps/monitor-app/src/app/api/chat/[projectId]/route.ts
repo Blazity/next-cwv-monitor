@@ -26,7 +26,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pro
       return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return Response.json({ ok: false, error: errorMessage }, { status: 500 });
+    return Response.json({ ok: false, error: "Internal server error" }, { status: 500 });
   }
 }
