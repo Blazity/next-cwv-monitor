@@ -6,8 +6,18 @@ x-clickhouse-env: &clickhouse-env
   CLICKHOUSE_DB: ${CLICKHOUSE_DB:-cwv_monitor}
   CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
   CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-secret}
+  AI_ANALYST_CLICKHOUSE_USER: ${AI_ANALYST_CLICKHOUSE_USER:-ai_analyst_user}
+  AI_ANALYST_CLICKHOUSE_PASSWORD: ${AI_ANALYST_CLICKHOUSE_PASSWORD:-analyst_secret}
 
 services:
+  setup:
+    image: node:24-alpine
+    working_dir: /workspace
+    volumes:
+      - ../:/workspace
+    environment:
+      - CI=true
+    command: sh -c "corepack enable pnpm && pnpm install"
   clickhouse:
     image: clickhouse/clickhouse-server:${CLICKHOUSE_VERSION:-25.8}
     container_name: cwv-clickhouse-dev
@@ -50,10 +60,12 @@ services:
       CH_MIGRATIONS_DATABASE: ${CLICKHOUSE_DB:-cwv_monitor}
       CH_MIGRATIONS_DIR: ${CH_MIGRATIONS_DIR:-clickhouse/migrations}
     command: >
-      sh -c "corepack enable pnpm && pnpm install --filter cwv-monitor-app && pnpm --filter cwv-monitor-app clickhouse:migrate"
+      sh -c "corepack enable pnpm && pnpm --filter cwv-monitor-app clickhouse:migrate"
     depends_on:
       clickhouse:
         condition: service_healthy
+      setup: 
+        condition: service_completed_successfully
     restart: "no"
 
   seed-demo:
@@ -66,9 +78,11 @@ services:
       CI: "true"
       <<: *clickhouse-env
     command: >
-      sh -c "corepack enable pnpm && pnpm install --filter cwv-monitor-app && pnpm --filter cwv-monitor-app seed:demo"
+      sh -c "corepack enable pnpm && pnpm --filter cwv-monitor-app seed:demo"
     depends_on:
       migrations:
+        condition: service_completed_successfully
+      setup:
         condition: service_completed_successfully
     restart: "no"
 
@@ -77,6 +91,7 @@ services:
       context: ../
       dockerfile: docker/monitor-app.dev.Dockerfile
     container_name: cwv-monitor-dev
+    working_dir: /workspace
     environment:
       NODE_ENV: development
       <<: *clickhouse-env
@@ -90,12 +105,42 @@ services:
     ports:
       - "${APP_PORT:-3000}:3000"
     volumes:
-      - ../:/app
-      - monitor-app-dev-node-modules:/app/node_modules
+      - ../:/workspace
     depends_on:
       clickhouse:
         condition: service_healthy
       migrations:
+        condition: service_completed_successfully
+      setup: 
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  cwv-worker:
+    image: node:24-alpine
+    container_name: cwv-worker-dev
+    working_dir: /workspace
+    volumes:
+      - ../:/workspace
+    environment:
+      CI: "true"
+      <<: *clickhouse-env
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-https://localhost/placeholder}
+      TEAMS_WEBHOOK_URL: ${TEAMS_WEBHOOK_URL:-https://localhost/placeholder}
+      AUTH_BASE_URL: ${AUTH_BASE_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-secret-not-for-production-123}
+      INITIAL_USER_EMAIL: ${INITIAL_USER_EMAIL:-user@example.com}
+      INITIAL_USER_PASSWORD: ${INITIAL_USER_PASSWORD:-password}
+      INITIAL_USER_NAME: ${INITIAL_USER_NAME:-User}
+    command: >
+      sh -c "corepack enable pnpm && pnpm --filter anomaly-worker dev"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+      setup:
         condition: service_completed_successfully
     restart: unless-stopped
 
