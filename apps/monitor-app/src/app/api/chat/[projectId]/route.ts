@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ pro
     const { projectId } = await params;
     const { messages }: { messages: UIMessage[] } = await req.json();
 
-    const agent = createAgent(projectId);
+    const agent = await createAgent(projectId);
 
     return createAgentUIStreamResponse({
       agent,
