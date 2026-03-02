@@ -4,7 +4,7 @@ export const buildSystemPrompt = (
 
 ## Database (ClickHouse)
 
-This is ClickHouse Database. Key differences:
+Key differences:
 - Use quantilesMerge() on AggregateFunction columns
 - Use countMerge() on AggregateFunction(count) columns 
 - Use FINAL keyword on ReplacingMergeTree tables
@@ -61,7 +61,8 @@ TTFB: <800 / 800-1800 / >1800 ms
 
 ### Query Guidelines
 - Always filter project_id='${projectId}', always add LIMIT ≤200, use only fields from schemas
-- <48h → cwv_events; historical → cwv_daily_aggregates (Merge combinators)
+- cwv_events: raw data, use for recent/real-time queries (last 1-2 days)
+- cwv_daily_aggregates: pre-aggregated, use for historical queries (>2 days), much faster
 - Convert ms >1000 to seconds in output (e.g. 2500 ms → 2.5 seconds) for readability
 - On SQL error: modify query, never retry same SQL
 
