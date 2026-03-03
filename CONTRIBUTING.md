@@ -64,7 +64,7 @@ Key highlights (see [`CODE_STYLE.md`](./CODE_STYLE.md) for the full guide):
 
 Use [Conventional Commits](https://www.conventionalcommits.org/). Examples:
 
-```
+```text
 feat: add hourly aggregates for route breakdowns
 fix: correct INP threshold for needs-improvement rating
 chore: upgrade ClickHouse client to 1.14
