@@ -26,7 +26,7 @@ Order key: `(id)`
 | `route`        | String                 | Normalized route                           |
 | `path`         | String                 | Raw concrete path (e.g. `/blog/xyz`)       |
 | `device_type`  | LowCardinality(String) | Device classification (`desktop`/`mobile`) |
-| `metric_name`  | LowCardinality(String) | Metric name (LCP, FID, etc.)               |
+| `metric_name`  | LowCardinality(String) | Metric name (LCP, INP, CLS, etc.)          |
 | `metric_value` | Float64                | Metric value                               |
 | `rating`       | LowCardinality(String) | Rating (good / needs_improvement / poor)   |
 | `recorded_at`  | DateTime64(3, 'UTC')   | Client-side timestamp                      |

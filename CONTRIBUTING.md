@@ -13,7 +13,7 @@ Thanks for helping us improve next-cwv-monitor! This guide covers development se
 
 ## Requirements
 
-- Node.js ≥ 20
+- Node.js ≥ 24
 - pnpm > 10.1
 - Docker + Docker Compose
 
@@ -25,9 +25,15 @@ pnpm install
 pnpm docker:dev
 ```
 
-- Brings up ClickHouse and the monitor app, runs migrations, and seeds demo data automatically.
-- Monitor: http://localhost:3000
-- Login with credentials from your `.env` file (defaults: `user@example.com` / `password`)
+`pnpm docker:dev` starts the full stack via Docker Compose:
+- **ClickHouse** — analytics database
+- **migrations** — runs ClickHouse schema migrations (short-lived, then exits)
+- **monitor-app** — dashboard + ingest API (http://localhost:3000)
+- **seed-demo** — seeds demo data on first start
+
+Login with credentials from your `.env` file (defaults: `user@example.com` / `password`).
+
+> To also run the demo **client-app** alongside the SDK in watch mode, use `pnpm dev:client` from the repo root (requires the monitor to already be running).
 
 ## Coding conventions
 
@@ -56,7 +62,14 @@ Key highlights (see [`CODE_STYLE.md`](./CODE_STYLE.md) for the full guide):
 
 ## Commit messages
 
-Use Conventional Commits
+Use [Conventional Commits](https://www.conventionalcommits.org/). Examples:
+
+```
+feat: add hourly aggregates for route breakdowns
+fix: correct INP threshold for needs-improvement rating
+chore: upgrade ClickHouse client to 1.14
+docs: clarify sampleRate behaviour in SDK README
+```
 
 ## Pull requests
 

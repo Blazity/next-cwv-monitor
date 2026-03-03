@@ -34,3 +34,4 @@ docker compose up -d
 - HTTPS in production (enable SSL mode in setup wizard, or use `AUTH_BASE_URL` with `https://`)
 - Firewall: only expose ports 80/443 (SSL mode) or `APP_PORT`
 - `TRUST_PROXY=true` only when behind a trusted proxy (auto-set in SSL mode)
+- Change `INITIAL_USER_PASSWORD` from the default before exposing the monitor publicly

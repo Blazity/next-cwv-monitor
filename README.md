@@ -43,11 +43,29 @@ Google's Core Web Vitals directly impact your **SEO rankings** and **user experi
 
 ## 🚀 Quick Start
 
-**Self-hosting?** Follow the [Deployment Guide](./DEPLOYMENT.md) to run on your infrastructure.
+There are two parts: the **monitor** (server that stores and displays metrics) and the **SDK** (snippet you add to your Next.js app).
 
-**Contributing?** See [Contributing Guide](./CONTRIBUTING.md) for local development setup.
+> **Prerequisites:** [Node.js](https://nodejs.org/) ≥ 24, [pnpm](https://pnpm.io/) ≥ 10.1, and [Docker](https://www.docker.com/). See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for full setup details.
 
-Add the SDK to the Next.js app you want to monitor:
+**Step 1 — Run the monitor** locally:
+
+```bash
+git clone https://github.com/Blazity/next-cwv-monitor.git
+cd next-cwv-monitor
+cp apps/monitor-app/.env.example apps/monitor-app/.env  # defaults work for local dev
+pnpm install
+pnpm docker:dev
+```
+
+The dashboard is now running at [http://localhost:3000](http://localhost:3000). See the [Deployment Guide](./DEPLOYMENT.md) for production self-hosting.
+
+**Step 2 — Create a project** in the monitor dashboard and copy the project UUID.
+
+**Step 3 — Add the SDK** to the Next.js app you want to monitor:
+
+```bash
+npm install next-cwv-monitor
+```
 
 ```tsx
 // app/providers.tsx — wrap your root layout with this provider
@@ -57,8 +75,8 @@ import { CWVMonitor } from "next-cwv-monitor/app-router";
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <CWVMonitor
-      projectId="YOUR_PROJECT_UUID" // From the dashboard
-      endpoint="http://localhost:3000"
+      projectId="YOUR_PROJECT_UUID" // Paste the UUID from the dashboard
+      endpoint="http://localhost:3000" // In production, use your deployed monitor URL
     >
       {children}
     </CWVMonitor>

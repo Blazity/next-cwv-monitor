@@ -13,7 +13,9 @@ A lightweight React SDK for monitoring Core Web Vitals and custom events in Next
 ## Installation
 
     npm install next-cwv-monitor
-    
+
+> The SDK requires a running instance of the monitor app as your `endpoint`. See the [self-hosting guide](https://github.com/Blazity/next-cwv-monitor/blob/main/DEPLOYMENT.md) to deploy one.
+
 
 ## Usage
 
